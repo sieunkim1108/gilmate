@@ -98,3 +98,32 @@
 shared/contracts/openapi.json v0.2.0을 다시 직접 읽고 AC-01~11과 비교했다. POST 장소 검색(body), 입력 enum, 실제 도보 geometry 및 전체 시간/거리 설명, 스냅/복귀 직선거리 3종과 좌표 에코 금지, template-only, 정상 1~3개/partial/정상 no_results 사유, 오류 429(Retry-After)/502/503/504 및 synthetic 표시가 대체로 일치함을 문서 수준에서 확인했다. 직접 문구 충돌 1건을 Root에 전달했다: AC-05의 "verified만 출처·근거와 선호 보너스를 갖는다"와 계약의 Evidence verified 및 not_present 모두 source/detail 필수 조건. not_present도 충분한 데이터 범위를 출처·근거로 입증해야 하고 verified만 선호 가점을 받는 것이므로 해당 AC 문장 교정을 요청했다. 또한 PlaceSearchResponse의 synthetic도 운영 화면에서 차단하고, 요청 시간과 응답 ETA 상호 비교, 연속 geometry/왕복 양방향 공급자 응답, 중복 및 evidence kind 유일성, 최신 요청·지도 상태, 로그/오류 메시지의 원본 주소 및 위치 제외는 스키마만으로 완전히 검증할 수 없으므로 런타임/UI/운영 게이트에 남긴다고 전달했다. 실제 API 호출이나 배포 테스트는 수행하지 않았으며, 공유 계약·PRD 등은 임의 수정하지 않았다.
 
 **수정 및 재검토:** Root가 위 AC-05 충돌 및 AC-09 범위 개선을 승인하여 PRD의 선호 및 실제 데이터 모드 정책, AC-05와 AC-09 문장을 조정했다. verified와 not_present에 충분한 데이터 범위·source/detail이 필요하며 verified만 가점, unknown은 판단 자료 부족으로 표기하고, synthetic 장소와 경로 모두 운영 검색 후보/지도/카드를 차단한다. PowerShell에서 OpenAPI Evidence의 조건부 required/source/detail, PlaceSearchResponse 및 RecommendationResponse의 synthetic enum, PRD 수정 문장을 비교하여 PASS(모두 일치)를 확인했다. 이는 문서 및 스키마 구조 확인으로 운영 동작 증명은 아니다.
+
+## planner/pilot-v1 — P-03 파일럿 범위 검토
+
+기준 커밋 96f602b의 HANDOFF, ADR-008/009/017~021, OpenAPI 0.3.0, PRD §3~8, BACKLOG, PILOT_PLAN을 대조했다. [실행 판정표](PILOT_CHECKLIST.md)를 추가했다. 기존 계획의 지역·공급자 미결 상태와 P0를 유지한다.
+
+- 결정 근거. 기본 경로 부족과 선호 근거 부족을 구별하려고 공개 장소 세 곳 × 네 시간부터 고정했다. 같은 장소·시간에서 선호만 바꾸는 두 건은 비교용이다. 대표성이나 수요를 추정할 표본은 아니다.
+- 수동 검토. PRD의 P0 여덟 행을 AC별로 D/E 작업 및 P-03, X-01과 대조했다. E-01은 계약 선행 작업이다. developer/backend/app.py의 LIVE_SEEDS 세 쌍과 요청별 반복을 확인했다. 공통 계약 변경은 필요 없다.
+- 정적 검사. 저장소 루트 PowerShell에서 아래 명령으로 PASS를 확인했다. AC 11개 순서·P0 참조, 기본 12칸, 시간 경계 16개, 선호 3종을 검사했다. 문장 의미와 실제 동작은 자동 검사 범위 밖이다.
+
+```powershell
+@'
+import re,json,pathlib
+read=lambda p:pathlib.Path(p).read_text(encoding='utf-8-sig')
+p,b,c=[read('planner/'+n+'.md') for n in ('PRD','BACKLOG','PILOT_CHECKLIST')]
+a=json.loads(read('shared/contracts/openapi.json'))['components']['schemas']['RecommendationRequest']['properties']
+ids=lambda s:re.findall(r'^\| (AC-\d+) \| Given .*When .*Then ',s,re.M)
+rows=re.findall(r'^\| (AC-\d+) \| ([^|]+) \| [^|]+ \| [^|]+ \| [^|]+ \|$',c,re.M)
+assert ids(p)==[r[0] for r in rows]==['AC-%02d'%i for i in range(1,12)]
+assert set(re.findall(r'AC-\d+',p.split('## 3.')[1].split('## 4.')[0]))==set(ids(p))
+for ac,refs in rows:
+ for ref in refs.split(', '):assert '| '+ref+' | P0 |' in b
+t=re.findall(r'^\| (\d+) \| (\d+) \| (\d+) \| (\d+) / (\d+) \| 미실행 \| 미실행 \| 미실행 \|$',c,re.M)
+assert [[int(i) for i in r] for r in t]==[[m,m*48,m*72,m*48-1,m*72+1] for m in a['duration_minutes']['enum']]
+assert all(x in c for x in a['preference']['enum'])
+print('PASS 11 AC, P0 links, 12 cells, 16 boundaries, 3 preferences')
+'@ | python -X utf8 -
+```
+
+다음 인계는 기획의 생활권·공개 장소 합의와 개발의 공급자 조건·호출 상한 확인이다. 개발은 왕복 양방향 증거, 디자인은 목표 초과·접근 제외·지도 실패의 모바일 과업 증거를 남겨야 한다. 이번 검토에서는 API·브라우저·현장·CI·사용성 검사를 실행하지 않았다. G2~G4 보류.
