@@ -31,3 +31,11 @@ jobs:
           GILMATE_MODE: synthetic
           GILMATE_ENV: test
         run: python developer/infra/smoke_test.py --in-process
+      - name: Prepare Playwright and verify runner Chrome
+        run: |
+          python -m pip install playwright==1.66.1
+          google-chrome --version
+      - name: Chrome E2E and loopback HTTP smoke
+        env:
+          E2E_CHANNEL: chrome
+        run: python -m developer.infra.browser_e2e

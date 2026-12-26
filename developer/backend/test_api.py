@@ -117,6 +117,12 @@ def test_live_not_configured_never_falls_back():
     assert_error(client.post(ROUTES, json=REQ), 503, "provider_unavailable")
 
 
+@pytest.mark.parametrize("env", ["prod", "stagng", " "])
+def test_unknown_environment_fails_closed(env):
+    with pytest.raises(RuntimeError, match="GILMATE_ENV"):
+        create_app(mode="synthetic", environment=env, api_key="")
+
+
 @pytest.mark.parametrize("env", ["production", "staging"])
 def test_release_mode_guard(env):
     with pytest.raises(RuntimeError):
