@@ -142,3 +142,37 @@ python -c "b=14*3*20; assert [b+9,b+42,b+42+20,b+42+20+60]==[849,882,902,962]; p
 
 - 확인 결과. seed 3개 동시 실행과 기본 검색 요청을 확인했다. Python 정적 검사에서 출발점 A/B/C, 월 요금 4개, 검색 횟수·왕복·재시도에 따른 예산 84.9 / 88.2 / 90.2 / 96.2가 일치했다. 고유 외부 URL 13개를 집계했다. 가격표는 조회일 기준이며 실제 차감량과 계약 청구액은 미확인이다.
 - 후속 검증. 생활권과 장소를 합의하고 현장 접근을 확인한다. 개발에는 Basic 초당 1건 제어와 지연 측정, 디자인에는 외부 보관 안내와 출처 노출 확인을 요청 사항으로 남긴다. 실제 공급자 호출·가입·결제·현장 조사·사용자 과업은 수행하지 않았다. P-03과 G2는 진행 중이다.
+
+## 2026-12-27 — 서울숲 1차 지역 확정 및 P-03 실행 인계
+
+사용자가 서울숲을 확정했다. [시나리오와 인수 기준](SEOUL_FOREST_PILOT.md)을 기준으로 계획·판정표·지역 비교·백로그의 현재 상태를 맞췄다. 과거 검토 기록은 당시 판단으로 보존한다. 공유 결정 문서의 ADR-006에는 지역 확정과 공급자 미결을 분리해 반영할 것을 제안한다.
+
+- A30을 최초 점검과 표본에 한 번만 포함해 비용과 중복 집계를 줄인다. A30P/L은 선호 비교에만 쓴다. B는 건물 관통, C는 입체 교차 오류를 본다. C 미검색과 무후보, 가교 미경유와 단절을 다르게 판정해 실패 원인을 구분한다.
+- 최초 검사에서 AC 번호 축약 표기가 개별 ID로 검출되지 않았다. 모든 작업·AC 참조를 전체 ID로 풀고 아래 검사를 다시 실행했다. 14개 고유 조합, ETA 경계 28개, OpenAPI 필드와 상태·종류, 개발 5개와 디자인 4개 요구사항의 AC 11개 연결을 확인했다. 필드 존재와 문서 정합성 검사이며 실행 증거는 아니다.
+
+~~~powershell
+@'
+import json,re
+from pathlib import Path
+s=Path('planner/SEOUL_FOREST_PILOT.md').read_text('utf8')
+a=json.loads(Path('shared/contracts/openapi.json').read_text('utf-8-sig'))['components']['schemas']
+p=a['RecommendationRequest']['properties']
+rows=re.findall(r'^\| (\w+) \| ([ABC]) \| (\d+) \| (\w+) \| (\d+)–(\d+) \| 미실행 \|$',s,re.M)
+expected={(x,m,'balanced') for x in 'ABC' for m in p['duration_minutes']['enum']}|{('A',30,v) for v in p['preference']['enum']}
+assert len(rows)==len(set(r[0] for r in rows))==14 and rows[0][0]=='A30'
+assert {(x,int(m),v) for _,x,m,v,l,h in rows}==expected
+for i,x,m,v,l,h in rows:
+ assert (int(l),int(h))==(int(m)*48,int(m)*72)
+ assert i==x+m+{'balanced':'','park':'P','low_incline':'L'}[v]
+for schema,fields in [('Route','mode geometry start_offset_meters end_offset_meters return_gap_meters'),('ConfigResponse','data_mode live_ready'),('RecommendationResponse','partial status reason')]:
+ assert set(fields.split())<=a[schema]['properties'].keys()
+for k,f in [('Route','route_type'),('RecommendationResponse','status'),('RecommendationResponse','reason')]:
+ assert all(v in s for v in a[k]['properties'][f]['enum'])
+part=s.split('## 3.')[1].split('## 5.')[0]
+assert set(re.findall('AC-[0-9]+',part))=={'AC-%02d'%n for n in range(1,12)}
+assert len(re.findall(r'^\| DEV-',s,re.M))==5 and len(re.findall(r'^\| UX-',s,re.M))==4
+print('PASS 14 scenarios, 28 ETA limits, contract, 9 requirements, 11 AC')
+'@ | python -X utf8 -
+~~~
+
+현장·브라우저·실제 공급자 호출은 미실행이다. 다음 단계는 기획의 현장 기준점·예산 확인, 개발의 요청 제한과 저장 점검, 디자인의 전송 전 고지 검토다. 역할별 전달 사항은 문서에만 남겼다. 지역 확정으로 공급자 계약과 공개 배포를 승인하지 않는다.
