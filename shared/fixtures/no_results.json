@@ -1,0 +1,7 @@
+{
+  "request_id": "synthetic-empty-001",
+  "data_mode": "synthetic",
+  "status": "no_results",
+  "routes": [],
+  "message": "테스트용 빈 결과입니다."
+}
