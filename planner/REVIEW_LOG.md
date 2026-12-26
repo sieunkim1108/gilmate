@@ -217,3 +217,43 @@ print('PASS 14 IDs, 7 gates, 4096 supply patterns, 2187 gate patterns')
 ~~~
 
 수동 검토에서 기본 11건 확정과 C 미확인은 공급률 보류, 전체 공급과 왕복 미구현은 G2 보류, 여기에 부적격 노출이 확인되면 실패로 구분했다. 템플릿은 미실행 상태다. 기획은 회차별 집계와 최종 판정, 개발은 공급자·차감·오류 증거, 디자인은 위치·근거·출처 표시 증거를 준비한다. 실제 API·현장·브라우저 검증은 미실행이다.
+
+## 서울숲 A30 최초 실행 전 검토 · 기준 c682e92
+
+[실행표](A30_RUNBOOK.md)를 시나리오와 회차 기록지에 연결했다. 실행 권한·과금·위치 노출 위험이 검색부터 발생하므로 추천 전에 첫 검색을 별도로 통제한다. P01~P08은 외부 검색 전 조건, S1~S6은 최초 요청에서 확대까지의 증거다.
+
+- git grep -n -E 'setTimeout|places/search|recommendations' developer/frontend/app.js 및 git grep -n -E 'LIVE_SEEDS|create_task|live_ready|partial|warnings' developer/backend/app.py 결과를 확인했다. 320ms 입력 대기와 세 seed 동시 작업 생성 때문에 UI 조작 횟수로 공급자 호출 수·간격을 추정하지 않는다.
+- 수동 판정 대조. 검색 불일치는 추천 미실행·중단, 유효 후보가 있는 부분 응답은 부분공급·중단, 차감 지연은 보류, 부적격 노출과 차감 지연이 겹치면 중단이다. 모든 조건을 충족한 1개 후보도 진행 가능하다. 첫 정상 응답만으로 전체 G2 통과를 결정하지 않는다.
+- 아래 PowerShell 검사에서 실행표와 기록지 14단계 순서, OpenAPI 3개 경로와 필드, 예상 비용, 80개 경계 조합과 문서 링크를 확인했다. 계산과 조건식은 기획 규칙의 독립 모의 검사다. 실제 API나 경로 필터 구현을 실행한 결과는 아니다.
+
+~~~powershell
+@'
+from pathlib import Path
+import json,re
+from itertools import product
+read=lambda p:Path(p).read_text('utf-8-sig')
+r=read('planner/A30_RUNBOOK.md')
+t=read('planner/G2_RESULT_TEMPLATE.md')
+ids=['P0'+str(i) for i in range(1,9)]+['S'+str(i) for i in range(1,7)]
+for s in (r,t):
+ assert re.findall(r'^\| (P0\d|S\d)\b',s,re.M)==ids
+api=json.loads(read('shared/contracts/openapi.json'))
+for method,path in [('GET','config'),('POST','places/search'),('POST','recommendations')]:
+ url='/api/v1/'+path
+ assert method.lower() in api['paths'][url] and method+' '+url in r
+schemas=api['components']['schemas']
+for k in ('ConfigResponse','PlaceSearchRequest','RecommendationRequest'):
+ assert all(f in r for f in schemas[k]['required'])
+for k,fields in [('Place','label coordinate'),('RecommendationResponse','status partial warnings data_mode')]:
+ assert set(fields.split())<=schemas[k]['properties'].keys()
+assert [3+3*20,13*63,14*63]==[63,819,882]
+assert all(v in r for v in ['6.3','81.9','88.2','1,440','2,160'])
+valid=lambda s,a,b,g,d:1440<=s<=2160 and max(a,b)<=100 and g<=20 and d<=80
+cases=product([1439,1440,1800,2160,2161],[100,101],[100,101],[20,21],[80,81])
+assert [c for c in cases if valid(*c)]==[(s,100,100,20,80) for s in (1440,1800,2160)]
+assert all(Path('planner',p).exists() for p in re.findall(r'\]\(([^)]+\.md)\)',r+t))
+print('PASS 14 steps, 3 endpoints, fields, budget, 80 boundary cases, links')
+'@ | python -X utf8 -
+~~~
+
+현재 시작 보류. 기획은 당일 출구 접근과 사용 목적·승인 예산을, 개발은 키 단위 발송 간격·중단 수단과 비식별 정산을, 디자인은 검색 전 고지와 지도 출처를 확인해야 한다. 현장·브라우저·실제 계정·외부 호출·비용 차감은 미검증이다.
