@@ -176,3 +176,44 @@ print('PASS 14 scenarios, 28 ETA limits, contract, 9 requirements, 11 AC')
 ~~~
 
 현장·브라우저·실제 공급자 호출은 미실행이다. 다음 단계는 기획의 현장 기준점·예산 확인, 개발의 요청 제한과 저장 점검, 디자인의 전송 전 고지 검토다. 역할별 전달 사항은 문서에만 남겼다. 지역 확정으로 공급자 계약과 공개 배포를 승인하지 않는다.
+
+## 서울숲 공급률 및 G2 판정 기준 v1
+
+[판정 기준](G2_DECISION.md)과 [결과 템플릿](G2_RESULT_TEMPLATE.md)을 추가하고 시나리오와 체크리스트의 미정 문구를 갱신했다. 기존 P0와 공유 계약은 그대로 유지했다.
+
+- 결정. 12건에서 한 건이 약 8.3%p를 차지한다. 10건 이상으로 두 건까지 허용하되 같은 장소 또는 같은 목표 시간에서 두 번 실패하면 통과시키지 않는다. 서로 다른 조건에서 한 번씩 발생한 실패와 국소적 공급 공백을 구분한다. 실측 전 기획 가설이다.
+- 부분공급은 선택 가능한 후보가 있으므로 공급에 포함한다. 부적격 노출과 개인정보 위반은 공급 수로 상쇄할 수 없다. 보류와 실패가 함께 있으면 실패를 우선한다.
+- 아래 PowerShell 명령으로 시나리오와 템플릿 ID 순서, 일곱 증거 항목, 공급 여부 4,096조합과 판정 2,187조합을 대조했다. 공급 기준 통과 조합은 49개(무실패 1 + 한 건 실패 12 + 장소·시간이 모두 다른 두 건 실패 36)였다. G2 조합은 0 통과 1개, 1 보류 127개, 2 실패 2,059개다. 이는 규칙의 조합 수이며 실제 통과 확률이 아니다.
+
+~~~powershell
+@'
+from pathlib import Path
+from itertools import product
+import re
+read=lambda n:Path('planner/'+n+'.md').read_text('utf8')
+t=read('G2_RESULT_TEMPLATE')
+ids=lambda s:re.findall(r'^\| ([ABC]\d\d[PL]?) \|',s,re.M)
+assert ids(t)==ids(read('SEOUL_FOREST_PILOT')) and len(set(ids(t)))==14
+base=[i for i in ids(t) if i[-1].isdigit()]
+assert set(base)=={x+y for x in 'ABC' for y in ('20','30','45','60')}
+for s in (t,read('G2_DECISION')):
+ assert re.findall(r'^\| (G2-\d+) \|',s,re.M)==['G2-0'+str(i) for i in range(1,8)]
+def supply(missing):
+ return 12-len(missing)>=10 and all(sum(i[0]==x for i in base if i not in missing)>=3 for x in 'ABC') and all(sum(i[1:]==y for i in base if i not in missing)>=2 for y in ('20','30','45','60'))
+n=0
+for bits in product((0,1),repeat=12):
+ m=[i for i,b in zip(base,bits) if b]
+ assert supply(m)==(len(m)<=2 and len(set(i[0] for i in m))==len(set(i[1:] for i in m))==len(m))
+ n+=supply(m)
+assert n==49
+counts=[0,0,0]
+for states in product((0,1,2),repeat=7):
+ result=2 if 2 in states else 1 if 1 in states else 0
+ assert result==max(states)
+ counts[result]+=1
+assert counts==[1,127,2059]
+print('PASS 14 IDs, 7 gates, 4096 supply patterns, 2187 gate patterns')
+'@ | python -X utf8 -
+~~~
+
+수동 검토에서 기본 11건 확정과 C 미확인은 공급률 보류, 전체 공급과 왕복 미구현은 G2 보류, 여기에 부적격 노출이 확인되면 실패로 구분했다. 템플릿은 미실행 상태다. 기획은 회차별 집계와 최종 판정, 개발은 공급자·차감·오류 증거, 디자인은 위치·근거·출처 표시 증거를 준비한다. 실제 API·현장·브라우저 검증은 미실행이다.
