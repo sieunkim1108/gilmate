@@ -257,3 +257,41 @@ print('PASS 14 steps, 3 endpoints, fields, budget, 80 boundary cases, links')
 ~~~
 
 현재 시작 보류. 기획은 당일 출구 접근과 사용 목적·승인 예산을, 개발은 키 단위 발송 간격·중단 수단과 비식별 정산을, 디자인은 검색 전 고지와 지도 출처를 확인해야 한다. 현장·브라우저·실제 계정·외부 호출·비용 차감은 미검증이다.
+
+## 2026-12-27 — A30 시작 전 구현 증거 점검
+
+[준비 상태와 역할별 우선순위](A30_READINESS.md)를 작성했다. GitHub 브랜치 HEAD와 로컬 커밋을 대조했다. 기획 8051b9a, 통합 24c14e8, 디자인 97a4eec, 개발 a8ba7c9 기준이다. GitHub Actions 실행 51995398045의 validate 및 Chrome E2E and loopback HTTP smoke 단계 성공을 직접 조회했다. 이전 개발 로그의 기준 커밋 조회와 검사 대상이 다르다.
+
+- 수동 검토. 개발 IMPLEMENTATION_LOG와 app.py·providers.py·test_api.py·browser_e2e.py, 디자인 IMPLEMENTATION_LOG 및 두 화면의 app.js·index.html을 비교했다. 화면을 제공하는 경로와 모의 키 사용 범위를 추적했다. 프로세스 유입 제한으로 키 단위 발송 제어를 입증할 수 없고 첫 검색 이후의 상세 출처가 사전 고지를 대신할 수 없어 P05·P07을 미충족으로 정했다.
+- P01~04·06·08은 실제 회차·현장·계정·배포 환경 증거가 남아 확인 대기다. 저장소에 없는 승인이나 비밀 설정의 존재 여부를 추정하지 않았다. 기획은 사용 조건, 개발은 발송 제어, 디자인은 최초 고지를 우선한다.
+- 아래 PowerShell 검사는 세 역할 커밋을 함께 보유한 로컬 저장소에서 통과했다. ID 순서와 판정 수, 두 빌드의 화면 차이, 입력·서버 코드 표식과 미실행 양식 14행을 확인했다. 문자열 검사 결과는 동작 검사를 보완하는 자료다.
+
+~~~powershell
+@'
+from pathlib import Path
+import re,subprocess
+def git(*args):
+ return subprocess.check_output(['git',*args]).decode()
+read=lambda f:Path('planner/'+f+'.md').read_text('utf8')
+rows=lambda s:re.findall(r'^\| (P0\d) \| ([^|]+) \|',s,re.M)
+a=rows(read('A30_READINESS'))
+assert [x for x,y in a]==[x for x,y in rows(read('A30_RUNBOOK'))]==['P0'+str(i) for i in range(1,9)]
+assert [x for x,y in a if y=='미충족']==['P05','P07'] and sum(y=='확인 대기' for x,y in a)==6
+assert not git('diff','--name-only','24c14e8','a8ba7c9','--','developer/frontend')
+assert not git('diff','--name-only','24c14e8','97a4eec','--','designer/prototype')
+for f in ('app.js','index.html','styles.css'):
+ d=git('show','97a4eec:designer/prototype/'+f)
+ r=git('show','a8ba7c9:developer/frontend/'+f)
+ assert d!=r
+ if f!='styles.css':
+  assert all(x not in d+r for x in ('독일','5주','공개 장소'))
+ if f=='app.js':
+  assert all('setTimeout(searchNow, 320)' in s for s in (d,r))
+app=git('show','a8ba7c9:developer/backend/app.py')
+assert all(x in app for x in ('ProcessRateLimit','create_task(provider.round_trip','bool(key)','StaticFiles'))
+assert read('G2_RESULT_TEMPLATE').count('| 보류 | 미실행 |')==14
+print('PASS P01-P08, 2 gaps, 6 pending, runtime and prototype comparison, 14 blank rows')
+'@ | python -X utf8 -
+~~~
+
+신규 브라우저·실서버·공급자 호출과 현장 확인은 수행하지 않았다. 첫 검색 보류를 유지한다. 개발·디자인 코드와 공유 계약은 변경하지 않았다.
