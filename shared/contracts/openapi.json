@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GilMate MVP API",
-    "version": "0.2.0",
-    "description": "Quality review draft. Runtime route validation, provider licensing and live-data release gates remain mandatory."
+    "version": "0.3.0",
+    "description": "MVP prototype contract. Synthetic demonstration and live provider modes are separate; actual provider and live-data release gates remain mandatory."
   },
   "paths": {
     "/health": {
@@ -122,6 +122,23 @@
             "$ref": "#/components/responses/ProviderTimeout"
           }
         }
+      }
+    },
+    "/api/v1/config": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Current mode and whether live credentials are configured. Not proof of live provider readiness.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getConfig"
       }
     }
   },
@@ -712,6 +729,27 @@
           "request_id": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      },
+      "ConfigResponse": {
+        "type": "object",
+        "required": [
+          "data_mode",
+          "live_ready"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "data_mode": {
+            "enum": [
+              "live",
+              "synthetic"
+            ],
+            "type": "string"
+          },
+          "live_ready": {
+            "description": "True only when live mode credentials are configured, not a live routing test.",
+            "type": "boolean"
           }
         }
       }

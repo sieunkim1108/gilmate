@@ -1,0 +1,33 @@
+name: MVP prototype checks
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install API test dependencies
+        run: python -m pip install -r developer/backend/requirements.txt
+      - name: Shared API focused contract checks
+        run: python shared/contracts/verify_contract.py
+      - name: Backend tests (synthetic and mocked provider only)
+        env:
+          GILMATE_MODE: synthetic
+          GILMATE_ENV: test
+        run: python -m pytest developer/backend/test_api.py -q
+      - name: Frontend JavaScript syntax
+        run: node --check developer/frontend/app.js
+      - name: API and static files integration smoke (ASGI)
+        env:
+          GILMATE_MODE: synthetic
+          GILMATE_ENV: test
+        run: python developer/infra/smoke_test.py --in-process

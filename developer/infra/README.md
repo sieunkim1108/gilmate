@@ -36,4 +36,12 @@
 - 제공자 자체 장애가 원인이라면 정상 코스가 없는 동안 공급자 오류로 표시하며 synthetic/직선 경로로 운영 대체 금지.
 - 롤백 작업의 commit SHA, 시각, 원인/영향, 재검증 상태, 후속 수정 PR, 알림 기록. 저장소에 실제 사고가 없는 경우 runbook 테스트를 실제 장애 기록으로 꾸미지 않음.
 
-현재 문서만 작성. CI 파이프라인·실제 배포 공급자·staging/production·보안이나 로그 정책 설정·롤백은 미실행이며 구현 후 검증한다.
+1차 리뷰 시점에는 문서만 작성했다. 2차 프로토타입 구현에서 실행 스크립트/CI 명세를 추가했으며 실제 배포 공급자·staging/production·운영 보안·롤백은 미검증이다.
+
+## 프로토타입 구현 단계 (v0.3)
+
+- 로컬 데모: 저장소 루트에서 PowerShell로 `.\developer\infra\run_demo.ps1` 실행 후 http://127.0.0.1:8000 접속. Python 의존성 설치가 선행되어야 한다.
+- 기본 모드 synthetic: 가상 지점과 가상 경로를 명시적으로 표시하는 개발용 데모. 실제 산책 안내 불가.
+- live 모드: GILMATE_MODE=live, GRAPHHOPPER_API_KEY 설정 후 별도 실경로 검증. 실제 키는 서버 실행 환경에서만 전달한다.
+- 운영 환경 GILMATE_ENV=production의 synthetic 모드는 차단한다. 실제 환경·공급자 이용조건·경로/성능 검사 완료 전 배포하지 않는다.
+- .github/workflows/ci.yml은 계약 검사, Python backend 테스트, JavaScript syntax 확인을 포함한다. Workflow 작성과 GitHub Actions 실행 완료를 구별한다.

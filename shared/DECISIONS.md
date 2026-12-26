@@ -44,3 +44,15 @@
 | ADR-016 | OpenAPI v0.2 계약과 역할별 수용 기준, 합성 fixture 검사 | 스키마 검사와 운영 경로/브라우저 테스트 구분 |
 
 상세 대화·반영 내역 및 검증 결과: QUALITY_REVIEW.md와 역할별 REVIEW_LOG.md.
+
+## 2차 구현 단계 — 개발 환경 및 제공자 선택
+
+| ID | 결정 | 상태 |
+|---|---|---|
+| ADR-017 | GraphHopper Directions를 live adapter의 1차 후보로 사용. 공식 문서의 foot profile·round_trip·geocode 확인 | 실제 API 키/서울 지역·이용조건·데이터 품질·비용 검증 전 |
+| ADR-018 | npm 사용 불가 환경에서 정적 HTML/CSS/JavaScript + FastAPI로 실행 가능한 초기 프로토타입 구현. React/TypeScript 제안은 후속 환경에서 검토 | 프로토타입 한정 |
+| ADR-019 | synthetic와 live를 명시적으로 분리. 가상 경로는 개발 테스트만, 실사용 위치 사용 금지. production에서 synthetic 차단 | 개발·테스트 계획 및 구현 단계 |
+| ADR-020 | v0.3 GET /api/v1/config로 모드 및 키 설정 여부 전달. 키 자체는 절대 응답 금지 | 계약 반영 |
+| ADR-021 | 지도 타일/SDK 제공자 미확정이므로 실제 지도처럼 위장하지 않는 path geometry 도식 사용. 완성형 실제 지도 표시는 후속 | 프로토타입 한정 |
+
+참조: https://docs.graphhopper.com/openapi/routing , https://docs.graphhopper.com/guides/map-data-and-routing-profiles , https://docs.graphhopper.com/openapi/geocoding .

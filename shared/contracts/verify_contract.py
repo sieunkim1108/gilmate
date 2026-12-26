@@ -140,12 +140,15 @@ def reject(name, value, schema_name=None, request=None):
 
 def main():
     refs(SPEC)
-    require(SPEC["openapi"]=="3.1.0" and SPEC["info"]["version"]=="0.2.0", "Contract version")
+    require(SPEC["openapi"]=="3.1.0" and SPEC["info"]["version"]=="0.3.0", "Contract version")
     for path in ["/api/v1/places/search", "/api/v1/recommendations"]:
         endpoint=SPEC["paths"][path]
         require(set(endpoint)=={"post"}, f"{path}: POST-only")
         require(set(endpoint["post"]["responses"])=={"200","400","422","429","502","503","504"}, "HTTP error categories")
     require(SPEC["components"]["responses"]["RateLimited"]["headers"]["Retry-After"]["required"],"Retry-After missing")
+    require(set(SPEC["paths"]["/api/v1/config"])=={"get"}, "Config GET missing")
+    validate(load("config_synthetic.json"),schema("ConfigResponse"))
+    print("PASS mode-config fixture")
     print("PASS static references, endpoint methods and status map")
     request=load("recommendation_request_synthetic.json")
     validate(request,schema("RecommendationRequest"))

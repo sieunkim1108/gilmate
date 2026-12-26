@@ -2,9 +2,38 @@
 
 한 줄 소개: 출발 위치, 가능한 시간, 선호하는 분위기를 선택하면 실제 보행 가능한 산책 코스를 비교하고 지도로 확인하는 서비스.
 
-**상태:** 1차 역할별 품질 검토 및 공통 API v0.2 초안. 실제 웹 앱 및 외부 서비스 연동은 아직 구현되지 않았다.
+**상태:** MVP 프로토타입 v0.3. 로컬 synthetic 모드와 선택적 live adapter, 공통 API 계약, 역할별 리뷰 기록. 실제 데이터 및 공개 배포는 검증 전이다.
 
-## 시작하기
+
+## 로컬 프로토타입 실행
+
+저장소 루트에서 Python 3.11 이상의 개발 환경을 사용한다. 별도 Node/npm 빌드가 필요 없는 정적 HTML/CSS/JS와 FastAPI 방식이다.
+
+```powershell
+python -m pip install -r developer/backend/requirements.txt
+$env:GILMATE_MODE = "synthetic"
+$env:GILMATE_ENV = "development"
+python -m uvicorn developer.backend.app:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+브라우저에서 http://127.0.0.1:8000 접속 → 데모 장소 검색("데모") → 가상 출발점 선택 → 목표 시간 및 선호 선택 → 가상 코스 비교/경로 도식 열람.
+가상 데이터는 실제 산책에 이용할 수 없다. 실제 사용자 위치를 데모 API에 입력하지 않는다.
+
+검사:
+
+```powershell
+python shared/contracts/verify_contract.py
+python -m pytest developer/backend/test_api.py -q
+# 소켓 없이 API + 정적 파일 검증
+python developer/infra/smoke_test.py --in-process
+# 별도 터미널에서 서버 실행 후
+python developer/infra/smoke_test.py
+```
+
+실데이터 실험은 GraphHopper 키, 이용조건과 개인정보 정책 확인 후 별도 단계에서 수행한다. `GILMATE_MODE=live`와 서버 환경변수 `GRAPHHOPPER_API_KEY`를 설정해야 하며, 비밀키는 절대 코드・Git・프런트엔드에 저장하지 않는다. 실제 지도 타일, 한국 도보 데이터 품질 및 왕복 fallback, 공원/경사 데이터는 후속 검증 대상이다.
+
+구현 단계 및 리뷰 이력: shared/IMPLEMENTATION_LOG.md, planner/PILOT_PLAN.md, developer/backend/IMPLEMENTATION_LOG.md 및 designer/IMPLEMENTATION_LOG.md.
+## 협업 시작하기
 
 1. `planner/PRD.md`의 문제 정의와 MVP 범위를 팀이 확정한다.
 2. `designer/UX_SPEC.md` 및 `designer/UX_COPY.md`로 모바일 중심 화면을 설계한다.

@@ -1,4 +1,4 @@
-# 공통 API 계약 v0.2.0 — 세 역할 교차 리뷰 반영
+# 공통 API 계약 v0.3.0 — MVP 프로토타입 반영
 
 계약의 단일 원본은 openapi.json이다. MVP 구현 전에는 계약 변경을 쉽게 할 수 있지만 구현 후에는 영향받는 역할 검토와 호환성 검토가 필요하다.
 
@@ -29,3 +29,8 @@
 `python shared/contracts/verify_contract.py` (repo root 기준).
 Python 표준 라이브러리만으로 사용하는 제한된 스키마 규칙·참조·fixture·대표 의미 조건을 검사한다. 범용 OpenAPI 검증기는 아니다.
 실제 공급자 연결·도로 연속성·서버·브라우저·인프라·CI는 아직 구현 또는 실행하지 않았다.
+
+## v0.3 추가
+GET /api/v1/config는 data_mode 및 live_ready를 반환한다. live_ready는 live 모드의 서버 키 설정 여부이며 실제 공급자 승인·경로 품질 또는 배포 준비를 뜻하지 않는다.
+프런트에서 이 정보가 확인되기 전에는 synthetic/live 모드를 추정하지 않고 요청 UI 준비 상태를 표시한다. 실제 모드와 가상 모드의 결과를 섞지 않는다.
+v0.2 기능·상태 계약은 유지한다. v0.3 focused checker는 config fixture를 추가하여 검사한다.
