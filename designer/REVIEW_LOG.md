@@ -37,14 +37,14 @@
 
 ## 실제 실행·검증 및 한계
 
-1. PowerShell로 기존 문서와 공유 OpenAPI 초안을 읽고, 상호 모호성을 검토했다. 이전 계약과 합의된 변경 간 차이는 통합 담당 Root에게 전달했다. Root의 계약 변경 확정 뒤 프런트 연결을 다시 확인해야 한다.
+1. PowerShell로 기존 문서와 공유 OpenAPI 초안을 읽고, 상호 모호성을 검토했다. 이전 계약과 합의된 변경 간 차이는 Root에게 전달했다. 최종 공유 OpenAPI v0.2.0을 파싱해 장소 검색 POST 및 data_mode, 추천 응답 reason/partial/warnings, HTTP 상태(200/400/422/429/502/503/504), 3개 오프셋 필드, 필수 2개 Evidence record와 verified/not_present의 source/detail 조건을 확인했다. 실제 프런트 연결은 구현 후 검증한다.
 2. 색상 대비 산식 검사: 상대휘도 `0.2126R+0.7152G+0.0722B`(sRGB 선형화), 대비 `(Lmax+0.05)/(Lmin+0.05)` 계산. text/bg 14.14:1, text/surface 15.07:1, secondary/bg 6.54:1, secondary/surface 6.97:1, on-primary/primary 6.76:1, primary/primary-subtle 5.89:1, error/surface 7.35:1, focus/surface 6.67:1, interactive-border/surface 3.87:1, interactive-border/bg 3.63:1. 선택한 토큰 쌍의 수학적 대비 검사만 했고 실제 렌더 WCAG 적합성을 판정하지 않았다.
 3. Impeccable의 critique/audit/polish, Hallmark의 과업 중심·독자성, Humanizer의 짧고 자연스럽고 정확한 카피 원칙을 **수동 문서 검토**에 활용했다. 이번 리뷰에 외부 스킬 설치 또는 해당 전용 명령 실행은 없었다. 유명 서비스와 시각적으로 동일한 화면을 재현하지 않았다.
 4. 실제 UI, 지도 SDK/라우팅 공급자, 스크린리더, 모바일·데스크톱 브라우저 감사, 사용자 테스트는 미실시. 명세만으로 통과라고 표시하지 않는다. UX_QA_CHECKLIST.md에서 향후 추적한다.
 
 ## 미결 사항 및 다음 세션
 
-- 시간 선택 기본값, 파일럿 지역 및 도보 데이터 공급자, 지도/경로 데이터 attribution 문구·URL, 검색 label의 구체 필드 및 정확한 계약 버전, 위치 데이터 공급자 처리 정책 확정.
+- 시간 선택 기본값, 파일럿 지역 및 도보 데이터 공급자, 지도/경로 데이터 attribution 문구·URL, 검색 label의 실제 제공 데이터 및 위치 데이터 공급자 처리 정책 확정.
 - ±20% 시간·100m 스냅·20m 시작복귀 간격은 잠정 정책. 대표 지역 실제 길에서 도보 경로를 검사하고 사용자들이 목표 시간을 상한으로 혼동하는지 확인한다.
 - 프런트 개발 후 UX-01~25를 테스트하고 각 결함의 재현/수정/재검증 결과 기록. 사용자 5명 중 4명 이상 무도움 완료 및 60초 이내 목표는 실제 측정 전 가설.
 - 소유권: 디자이너는 `designer/` 산출물만 수정했다. 공유 API 변경과 GitHub 반영은 통합 담당 Root가 검토·수행한다.

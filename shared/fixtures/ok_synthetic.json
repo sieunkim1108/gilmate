@@ -1,0 +1,58 @@
+{
+  "request_id": "synthetic-ok-001",
+  "data_mode": "synthetic",
+  "status": "ok",
+  "routes": [
+    {
+      "id": "synthetic-001",
+      "title": "가상 순환 테스트 코스",
+      "mode": "walking",
+      "distance_meters": 2100,
+      "duration_seconds": 1800,
+      "route_type": "loop",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0,
+            0
+          ],
+          [
+            0.005,
+            0.001
+          ],
+          [
+            0.009,
+            0.001
+          ],
+          [
+            0.006,
+            0.004
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "start_offset_meters": 0,
+      "end_offset_meters": 0,
+      "return_gap_meters": 0,
+      "provider": "synthetic-fixture",
+      "evidence": [
+        {
+          "kind": "park",
+          "status": "unknown"
+        },
+        {
+          "kind": "low_incline",
+          "status": "unknown"
+        }
+      ],
+      "description": "실제 지리 정보가 아닌 계약 테스트용 데이터입니다.",
+      "description_source": "template"
+    }
+  ],
+  "partial": false,
+  "warnings": []
+}

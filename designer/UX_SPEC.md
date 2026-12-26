@@ -74,7 +74,7 @@
 | 지도 표시 오류 | 목록 및 상세 정보 유지, 지도 재시도 | 선택 route.id 유지, 지도 미표시 고지 |
 | synthetic 장소/추천 응답 | 운영 UI 차단 및 오류 처리 | 개발 테스트에서만 테스트 데이터 배너, 가짜 검색 후보 및 코스 표시 금지 |
 
-no_results.reason(unsupported_area/no_eligible_routes), partial·warnings, HTTP 상태 및 오프셋 필드, 2개 Evidence record는 3역할 합의에서 새 공유 계약 반영을 요청했다. 실제 enum/스키마와 프런트 연결은 공유 OpenAPI 개정 확인 후 구현한다.
+no_results.reason(unsupported_area/no_eligible_routes), partial·warnings, HTTP 200/400/422/429/502/503/504 및 오프셋 필드, 2개 Evidence record, 장소 검색 POST와 장소 응답의 data_mode는 3역할 합의 후 공유 OpenAPI v0.2.0 문서에서 확인했다. 실제 프런트 연결과 런타임 계약 검증은 구현 단계에서 수행한다. API의 description은 검증된 근거 기반 규칙 문구일 때만 카드 또는 상세에 사용한다.
 
 ## 5. 디자인 시스템과 반응형
 

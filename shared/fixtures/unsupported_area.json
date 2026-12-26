@@ -1,0 +1,10 @@
+{
+  "request_id": "synthetic-unsupported-001",
+  "data_mode": "synthetic",
+  "status": "no_results",
+  "routes": [],
+  "partial": false,
+  "warnings": [],
+  "reason": "unsupported_area",
+  "message": "테스트용 미지원 지역입니다."
+}

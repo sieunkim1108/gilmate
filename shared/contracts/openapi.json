@@ -1,64 +1,720 @@
 {
   "openapi": "3.1.0",
-  "info": {"title":"GilMate MVP API","version":"0.1.0","description":"Draft shared contract; actual provider support must be verified."},
+  "info": {
+    "title": "GilMate MVP API",
+    "version": "0.2.0",
+    "description": "Quality review draft. Runtime route validation, provider licensing and live-data release gates remain mandatory."
+  },
   "paths": {
-    "/health": {"get":{"operationId":"health","responses":{"200":{"description":"Healthy","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"const":"ok"}}}}}}}}},
-    "/api/v1/places/search": {
+    "/health": {
       "get": {
-        "operationId":"searchPlaces",
-        "parameters":[{"name":"q","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
-        "responses":{"200":{"description":"Search results; may be empty","content":{"application/json":{"schema":{"type":"object","required":["places"],"properties":{"places":{"type":"array","items":{"$ref":"#/components/schemas/Place"}}}}}}},"400":{"$ref":"#/components/responses/Error"},"429":{"$ref":"#/components/responses/Error"},"503":{"$ref":"#/components/responses/Error"}}
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/places/search": {
+      "post": {
+        "operationId": "searchPlaces",
+        "description": "POST query in body to avoid placing potentially sensitive address searches in URLs. Do not log search body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceSearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search completed; places may be empty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/ProviderInvalid"
+          },
+          "503": {
+            "$ref": "#/components/responses/ProviderUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/ProviderTimeout"
+          }
+        }
       }
     },
     "/api/v1/recommendations": {
       "post": {
-        "operationId":"recommendRoutes",
-        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RecommendationRequest"}}}},
-        "responses":{
-          "200":{"description":"Validated candidate results, or empty results","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RecommendationResponse"}}}},
-          "400":{"$ref":"#/components/responses/Error"},"422":{"$ref":"#/components/responses/Error"},"429":{"$ref":"#/components/responses/Error"},"503":{"$ref":"#/components/responses/Error"}
+        "operationId": "recommendRoutes",
+        "description": "No fabricated path or access connection; no requested start coordinate echo. 200 no_results is distinct from a failed/incomplete evaluation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One to three validated candidate routes, possibly partial; or genuine no-result reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/ProviderInvalid"
+          },
+          "503": {
+            "$ref": "#/components/responses/ProviderUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/ProviderTimeout"
+          }
         }
       }
     }
   },
-  "components":{
-    "responses":{"Error":{"description":"Error response","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}},
-    "schemas":{
-      "Coordinate":{"type":"object","additionalProperties":false,"required":["lat","lng"],"properties":{"lat":{"type":"number","minimum":-90,"maximum":90},"lng":{"type":"number","minimum":-180,"maximum":180}}},
-      "Place":{"type":"object","required":["id","label","coordinate"],"properties":{"id":{"type":"string","minLength":1},"label":{"type":"string","minLength":1},"coordinate":{"$ref":"#/components/schemas/Coordinate"}}},
-      "RecommendationRequest":{
-        "type":"object","additionalProperties":false,"required":["start","duration_minutes","preference"],
-        "properties":{"start":{"$ref":"#/components/schemas/Coordinate"},"duration_minutes":{"type":"integer","enum":[20,30,45,60]},"preference":{"type":"string","enum":["balanced","park","low_incline"]}}
-      },
-      "LineString":{
-        "type":"object","required":["type","coordinates"],"description":"GeoJSON WGS84 coordinate arrays: [longitude, latitude].",
-        "properties":{"type":{"const":"LineString"},"coordinates":{"type":"array","minItems":2,"items":{"type":"array","minItems":2,"maxItems":2,"prefixItems":[{"type":"number","minimum":-180,"maximum":180},{"type":"number","minimum":-90,"maximum":90}],"items":false}}}
-      },
-      "Evidence":{
-        "type":"object","required":["kind","status"],
-        "properties":{"kind":{"type":"string","enum":["park","low_incline"]},"status":{"type":"string","enum":["verified","not_present","unknown"]},"source":{"type":"string","minLength":1},"detail":{"type":"string"}},
-        "allOf":[{"if":{"properties":{"status":{"const":"verified"}}},"then":{"required":["source","detail"]}}]
-      },
-      "Route":{
-        "type":"object","required":["id","title","mode","distance_meters","duration_seconds","route_type","geometry","provider","evidence","description","description_source"],
-        "properties":{
-          "id":{"type":"string","minLength":1},"title":{"type":"string","minLength":1},"mode":{"const":"walking"},
-          "distance_meters":{"type":"number","exclusiveMinimum":0},"duration_seconds":{"type":"number","exclusiveMinimum":0},
-          "route_type":{"type":"string","enum":["loop","out_and_back"]},"geometry":{"$ref":"#/components/schemas/LineString"},
-          "provider":{"type":"string","minLength":1},"evidence":{"type":"array","items":{"$ref":"#/components/schemas/Evidence"}},
-          "description":{"type":"string"},"description_source":{"type":"string","enum":["template","ai"]}
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "invalid_request"
+                    }
+                  }
+                }
+              ]
+            }
+          }
         }
       },
-      "RecommendationResponse":{
-        "type":"object","required":["request_id","data_mode","status","routes"],
-        "properties":{
-          "request_id":{"type":"string","minLength":1},"data_mode":{"type":"string","enum":["live","synthetic"]},
-          "status":{"type":"string","enum":["ok","no_results"]},"routes":{"type":"array","maxItems":3,"items":{"$ref":"#/components/schemas/Route"}},
-          "message":{"type":"string"}
+      "RateLimited": {
+        "description": "Service request limit reached",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "rate_limited"
+                    }
+                  }
+                }
+              ]
+            }
+          }
         },
-        "allOf":[{"if":{"properties":{"status":{"const":"ok"}}},"then":{"properties":{"routes":{"minItems":1}}}},{"if":{"properties":{"status":{"const":"no_results"}}},"then":{"required":["message"],"properties":{"routes":{"maxItems":0}}}}]
+        "headers": {
+          "Retry-After": {
+            "required": true,
+            "description": "Seconds before another request.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
       },
-      "Error":{"type":"object","required":["code","message","request_id"],"properties":{"code":{"type":"string"},"message":{"type":"string"},"request_id":{"type":"string"}}}
+      "ProviderInvalid": {
+        "description": "Unexpected provider response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "provider_invalid_response"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ProviderUnavailable": {
+        "description": "Provider unavailable or not configured",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "provider_unavailable"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ProviderTimeout": {
+        "description": "Provider timed out",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "provider_timeout"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Coordinate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
+      },
+      "Place": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "coordinate",
+          "provider"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "coordinate": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "PlaceSearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "q"
+        ],
+        "properties": {
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "PlaceSearchResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_id",
+          "data_mode",
+          "places"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "synthetic"
+            ]
+          },
+          "places": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            }
+          }
+        }
+      },
+      "RecommendationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "duration_minutes",
+          "preference"
+        ],
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "enum": [
+              20,
+              30,
+              45,
+              60
+            ],
+            "description": "Target total route duration; not a hard maximum."
+          },
+          "preference": {
+            "type": "string",
+            "enum": [
+              "balanced",
+              "park",
+              "low_incline"
+            ],
+            "description": "Single ranking hint, not a filter."
+          }
+        }
+      },
+      "LineString": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "properties": {
+          "type": {
+            "const": "LineString"
+          },
+          "coordinates": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                }
+              ],
+              "items": false
+            }
+          }
+        },
+        "description": "GeoJSON WGS84 positions [longitude, latitude]. Production geometry must originate from verified walking provider response; no straight-line fallback."
+      },
+      "Evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "park",
+              "low_incline"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "not_present",
+              "unknown"
+            ],
+            "description": "not_present requires sufficient coverage; unknown means insufficient data."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "verified",
+                    "not_present"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "source",
+                "detail"
+              ]
+            }
+          }
+        ]
+      },
+      "Route": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "mode",
+          "distance_meters",
+          "duration_seconds",
+          "route_type",
+          "geometry",
+          "start_offset_meters",
+          "end_offset_meters",
+          "return_gap_meters",
+          "provider",
+          "evidence",
+          "description",
+          "description_source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "const": "walking"
+          },
+          "distance_meters": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Validated total route length; excludes travel from the requested start to route geometry."
+          },
+          "duration_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Provider estimate for full loop/out-and-back route. Acceptance requires target ±20%, inclusive; access journey excluded."
+          },
+          "route_type": {
+            "type": "string",
+            "enum": [
+              "loop",
+              "out_and_back"
+            ]
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/LineString"
+          },
+          "start_offset_meters": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Straight-line distance from requested start to first geometry coordinate; tentative validation threshold."
+          },
+          "end_offset_meters": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Straight-line distance from requested start to last geometry coordinate; tentative validation threshold."
+          },
+          "return_gap_meters": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "Straight-line separation of geometry endpoints; tentative validation threshold, not proof of walkable connection."
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "description": "Exactly one record per feature kind, enforced at runtime."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description_source": {
+            "const": "template"
+          }
+        }
+      },
+      "RecommendationResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_id",
+          "data_mode",
+          "status",
+          "routes",
+          "partial",
+          "warnings"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "synthetic"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "no_results"
+            ]
+          },
+          "routes": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            }
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "True only if at least one valid route is returned while another attempted candidate evaluation failed."
+          },
+          "warnings": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "some_candidates_unavailable"
+              ]
+            }
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_eligible_routes",
+              "unsupported_area"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Optional human-readable detail; client maps machine codes to UX copy."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ok"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "routes": {
+                  "minItems": 1
+                }
+              },
+              "not": {
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "no_results"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "reason"
+              ],
+              "properties": {
+                "routes": {
+                  "maxItems": 0
+                },
+                "partial": {
+                  "const": false
+                },
+                "warnings": {
+                  "maxItems": 0
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "partial": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "status": {
+                  "const": "ok"
+                },
+                "warnings": {
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "warnings": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "rate_limited",
+              "provider_invalid_response",
+              "provider_unavailable",
+              "provider_timeout"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   }
 }
