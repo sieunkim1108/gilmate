@@ -100,6 +100,8 @@ def create_app(*, mode: str | None = None, environment: str | None = None, api_k
     chosen_mode = (mode if mode is not None else os.environ.get("GILMATE_MODE", "synthetic")).strip().lower()
     env = (environment if environment is not None else os.environ.get("GILMATE_ENV", "development")).strip().lower()
     key = (api_key if api_key is not None else os.environ.get("GRAPHHOPPER_API_KEY", "")).strip()
+    if env not in {"development", "test", "staging", "production"}:
+        raise RuntimeError("GILMATE_ENV must be development, test, staging or production.")
     if chosen_mode not in {"synthetic", "live"}:
         raise RuntimeError("GILMATE_MODE must be synthetic or live.")
     if env in {"production", "staging"} and chosen_mode != "live":
