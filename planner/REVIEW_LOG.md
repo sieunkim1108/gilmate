@@ -295,3 +295,37 @@ print('PASS P01-P08, 2 gaps, 6 pending, runtime and prototype comparison, 14 bla
 ~~~
 
 신규 브라우저·실서버·공급자 호출과 현장 확인은 수행하지 않았다. 첫 검색 보류를 유지한다. 개발·디자인 코드와 공유 계약은 변경하지 않았다.
+
+## P05·P07 미충족 해소 요청 및 재검증 설계
+
+[담당자별 요청서](A30_P05_P07_REQUEST.md)와 [재검증표](A30_P05_P07_QA.md)를 준비 상태 문서에 연결했다. GitHub 통합 HEAD 410a6bb에서 개발 PR #4 병합을 확인했다. 개발 a8ba7c9와 디자인 97a4eec의 화면 차이는 남았다. 별도 개발 작업 91a0706의 서울광장 검사는 장소와 실행 경로가 달라 서울숲 A30 증거에서 제외했다.
+
+- 결정 근거. 입력 중 320ms 정지 후 검색하면 공개 장소를 완성하기 전에 외부 요청이 나갈 수 있다. 파일럿에서는 명시적으로 검색한 뒤에만 전송하도록 요청했다. 검색과 순환을 같은 키 한도로 다루고 기한을 넘긴 작업은 폐기한다. 모의 100ms 지연에서 검색 0ms, 순환 1000·2000·3000ms, 마지막 응답 3100ms로 가정하면 추천 대기 포함 3000ms다. 실제 지연은 미측정이다.
+- 운영 중단과 사용자 취소를 구별했다. 중단은 같은 키의 신규 발송을 막고 취소는 해당 작업을 정리한다. T04~T06은 화면과 공급자 경계 양쪽의 증거가 필요하다. 결과물은 담당자가 참조할 문서에 한정했다.
+- 아래 PowerShell 검사에서 수용 기준 9개, 시험 10개, 미실행 행 10개, 문서 링크, 모의 경계 산술과 기준 커밋의 타임아웃·입력 코드 표식을 대조했다. PASS는 문서 정합성에만 해당한다.
+
+~~~powershell
+@'
+from pathlib import Path
+import re,subprocess
+read=lambda n:Path('planner/A30_P05_P07_'+n+'.md').read_text('utf8')
+r,q=map(read,['REQUEST','QA'])
+ids=['T%02d'%n for n in range(1,11)]
+rows=re.findall(r'^\| (P0[57]-\d) \| [^|]+ \| ([^|]+) \|$',r,re.M)
+assert [i for i,_ in rows]==['P05-'+str(n) for n in range(1,6)]+['P07-'+str(n) for n in range(1,5)]
+s=lambda p:{x for i,v in rows if i.startswith(p) for x in v.split(', ')}
+assert s('P05')==set(ids[:7]) and s('P07')==set(ids[3:6]+ids[7:])
+assert re.findall(r'^\| (T\d+) \|',q,re.M)==ids*2
+assert q.count('| 미실행 |')==10
+assert all(Path('planner',p).is_file() for p in re.findall(r'\]\(([^)]+\.md)\)',r+q))
+assert 3+3*20==63 and 62<63 and 980+20==1000<981+20
+assert 999<1000 and 3100-100<4500
+git=lambda *args:subprocess.check_output(['git',*args]).decode()
+a=git('show','410a6bb:developer/backend/app.py')
+assert all(x in a for x in ('create_task(provider.round_trip','RECOMMENDATION_DEADLINE_SECONDS = 4.5','SEARCH_DEADLINE_SECONDS = 3.0','some_candidates_unavailable'))
+assert 'setTimeout(searchNow, 320)' in git('show','410a6bb:developer/frontend/app.js')
+print('PASS 9 criteria, 10 scenarios, 10 rows, links, fixture arithmetic, source markers')
+'@ | python -X utf8 -
+~~~
+
+실행본 변경·브라우저 재검·실제 키 사용·외부 API 호출은 수행하지 않았다. P05·P07 미충족과 첫 검색 보류를 유지한다. 개발·디자인 작업 후 기획이 같은 실행본의 증거를 대조해 회차별 판정을 갱신한다.
