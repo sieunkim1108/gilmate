@@ -329,3 +329,20 @@ print('PASS 9 criteria, 10 scenarios, 10 rows, links, fixture arithmetic, source
 ~~~
 
 실행본 변경·브라우저 재검·실제 키 사용·외부 API 호출은 수행하지 않았다. P05·P07 미충족과 첫 검색 보류를 유지한다. 개발·디자인 작업 후 기획이 같은 실행본의 증거를 대조해 회차별 판정을 갱신한다.
+
+## 2026-12-27 — P05·P07 모의 재검증 01
+
+[시험 결과와 재개 조건](A30_RECHECK_01.md)에 실행본과 디자인 시안의 차이를 기록했다. GitHub HEAD를 확인하고 아래 명령으로 로컬 대상과 대조했다. 기획 작업 트리 루트에서 실행했다. ../pw는 기존 Playwright 패키지 위치다. 브라우저 검사는 정적 화면과 앱 요청을 시험 호스트에서 가로채며 공급자 연결은 모의 전송으로 대체한다.
+
+~~~powershell
+git diff --name-only 410a6bb a8ba7c9 -- developer
+git diff --name-only 410a6bb 97a4eec -- designer/prototype
+git diff --name-only 410a6bb 91a0706 -- developer
+$env:PYTHONPATH="../pw;../gilmate-dev"
+python -B planner/a30_recheck.py api
+python -B planner/a30_recheck.py browser runtime ../gilmate/designer/prototype
+~~~
+
+두 세션 시험 추가 중 검사 스크립트의 컨텍스트 선언 오류를 고친 뒤 API 검사를 재실행했다. 두 검사 명령의 종료 코드 0은 관찰 완료를 뜻한다. 기준 충족은 관찰값으로 별도 판정했다. 순환 동시 발송, 한도 미상 검색 허용, 429 직후 검색, 한글 조합 중 검색과 고지 누락을 확인했다. 오류 응답 구분은 정상이나 만료된 대기열 검사는 불가능해 T07은 보류했다. 9개 시험에서 필수 조건 위반을 확인했다. 실행본에서 시안의 카드 초점 복귀를 재현하지 못했다.
+
+실제 공급자·현장·배포 서버·실제 계정 차감은 미검증이다. 모의 결과를 G2 실측으로 집계하지 않았다. 다음 회차에는 제어 가능한 시계·예산과 최종 실행본으로 누락 조건까지 재검한다.
