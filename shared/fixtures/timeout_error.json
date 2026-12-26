@@ -1,0 +1,5 @@
+{
+  "code": "provider_timeout",
+  "message": "테스트용 공급자 시간 초과입니다.",
+  "request_id": "synthetic-error-001"
+}

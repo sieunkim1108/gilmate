@@ -3,5 +3,8 @@
   "data_mode": "synthetic",
   "status": "no_results",
   "routes": [],
+  "partial": false,
+  "warnings": [],
+  "reason": "no_eligible_routes",
   "message": "테스트용 빈 결과입니다."
 }

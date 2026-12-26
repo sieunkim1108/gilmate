@@ -1,4 +1,11 @@
 # Fixture 규칙
-실제 보행 경로처럼 오해될 수 있는 가상 지도는 운영 화면에 내보내지 않는다.
-테스트 fixture는 synthetic 모드라고 명시하고 API 계약 검증·실패 상태 테스트에 한정한다.
-실제 지리 좌표는 제공자 샘플과 정책의 범위에서 별도 검증 후 사용한다.
+
+- 모든 테스트 경로는 synthetic으로 표시되며 좌표는 실제 산책 코스가 아니다. 운영 화면은 fixture 반환을 차단한다.
+- recommendation_request_synthetic.json: 30분 목표, 균형 선호.
+- ok_synthetic.json / partial_synthetic.json: 구조 및 상태 검증용 가상 코스.
+- no_results.json / unsupported_area.json: 실패와 구별되는 0개 결과.
+- timeout_error.json: HTTP 504 응답 본문 예시.
+- places_empty_synthetic.json: 정상적인 장소 검색 0건.
+- 지오메트리와 거리의 값은 계약용 가상 데이터로 실제 이동 가능성을 보장하지 않는다.
+
+공통 계약 검사: python shared/contracts/verify_contract.py
