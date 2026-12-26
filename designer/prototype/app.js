@@ -124,7 +124,7 @@
       if (state.mode === 'synthetic') {
         ui.modeLabel.className = 'mode-label is-demo'; text(ui.modeLabel, 'DEMO · 모의 데이터');
         ui.modeNotice.className = 'notice mode-notice is-demo';
-        text(ui.modeMessage, '데모 모드예요. 장소, 거리, 시간, 근거와 경로는 모두 모의 데이터이며 실제 산책에 이용할 수 없어요.');
+        text(ui.modeMessage, '장소와 코스 정보는 모두 모의 데이터예요. 실제 산책에 이용할 수 없어요.');
         ui.input.placeholder = '데모, 광장 또는 정원 검색';
         text(ui.placeHelp, '실제 주소 대신 “데모”를 검색해 보세요. 이 모드에서는 현재 위치를 요청하지 않아요.');
         ui.demoSearch.hidden = false;
@@ -210,7 +210,7 @@
       item.addEventListener('mousedown', function (event) { event.preventDefault(); });
       item.addEventListener('click', function () { setPlace(place); ui.input.focus(); }); ui.options.appendChild(item);
     });
-    if (places.length) openPicker();
+    if (places.length && document.activeElement === ui.input) openPicker();
   }
   function validatePlaces(payload) {
     sameMode(payload);
@@ -292,14 +292,14 @@
   }
   function renderState(kind, title, message, actionLabel, action, actionKind) {
     ui.resultState.hidden = false; ui.resultState.setAttribute('data-state',kind); ui.selection.hidden = true;
-    text(ui.stateTitle,title); text(ui.stateMessage,message); text(ui.announcement,title + ' ' + message);
+    text(ui.stateTitle,title); text(ui.stateMessage,message); if (kind !== 'idle') text(ui.announcement,title + ' ' + message);
     state.action = action || null; state.actionKind = actionKind || '';
     ui.stateAction.hidden = !action; if (action) text(ui.stateAction,actionLabel);
     ui.cancel.hidden = kind !== 'loading'; syncControls();
   }
   function focusResults() {
     ui.resultsTitle.focus({preventScroll:true});
-    if (window.innerWidth <= 720) ui.results.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    ui.results.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   }
   function editConditions() {
     invalidateRecommendation('조건을 정한 다음 다시 코스를 찾아보세요.');
@@ -308,7 +308,7 @@
   function summarize(req) { return req.label + ' · 목표 ' + req.duration_minutes + '분 · ' + preferences[req.preference]; }
   function cancelRecommendation() {
     invalidateRecommendation('코스 찾기를 취소했어요. 조건을 바꾸거나 다시 찾을 수 있어요.');
-    ui.find.focus({preventScroll:true});
+    text(ui.announcement, '코스 찾기를 취소했어요.'); ui.find.focus();
   }
   function findRoutes() {
     if (!modeAllowed() || !state.selected || state.recLoading || remaining('recommendation')) return;
@@ -325,7 +325,8 @@
       validateRecommendations(payload,req.duration_minutes); state.recLoading = false;
       if (payload.status === 'no_results') {
         state.recommendation = null; state.selectedRouteId = null;
-        renderState('empty', '조건에 맞는 코스를 찾지 못했어요', payload.reason === 'unsupported_area' ? '이 출발지는 아직 코스를 찾을 수 없는 지역이에요. 다른 장소를 선택해 주세요.' : '시간을 조정하거나 출발지를 바꿔보세요.', '조건 바꾸기',editConditions,'edit');
+        ui.edit.hidden = true;
+        renderState('empty', payload.reason === 'unsupported_area' ? '아직 지원하지 않는 지역이에요' : '조건에 맞는 코스가 없어요', payload.reason === 'unsupported_area' ? '다른 출발지를 선택해 주세요.' : '시간을 조정하거나 출발지를 바꿔보세요.', '조건 바꾸기',editConditions,'edit');
       } else {
         state.recommendation = payload; state.selectedRouteId = payload.routes[0].id;
         showResults();
@@ -374,6 +375,8 @@
   }
   function offsetText(value) {return value === 0 ? '0 m' : (value < 1 ? '1 m 미만' : '약 ' + Math.round(value) + ' m');}
   function renderDetails() {
+    var routes = state.recommendation.routes;
+    text($('route-position'), (routes.indexOf(getRoute()) + 1) + ' / ' + routes.length);
     var route = getRoute(); if (!route) return;
     var demo = state.mode === 'synthetic';
     text(ui.detailBadge,(demo?'모의 코스 · ':'')+routeType(route)); text(ui.detailTitle,route.title); text(ui.detailMetrics,metrics(route)); text(ui.detailDiff,timeDifference(route));
@@ -397,11 +400,19 @@
   function switchView(view, moveFocus) {
     state.view = view; ui.grid.setAttribute('data-view',view); ui.listTab.setAttribute('aria-pressed',view==='list'?'true':'false');ui.detailTab.setAttribute('aria-pressed',view==='detail'?'true':'false');
     if(view==='detail') {requestAnimationFrame(drawDiagram);if(moveFocus) {ui.detailTab.focus();ui.detailTab.scrollIntoView({block:'nearest'});}}
-    else if(moveFocus) ui.listTab.focus();
+    else if (moveFocus) {
+      var card = ui.list.querySelector('[aria-pressed="true"]');
+      if (card) {
+        card.focus({preventScroll:true});
+        card.scrollIntoView({block:'center'});
+      }
+    }
   }
   function showResults() {
     state.action = null; state.actionKind = ''; ui.resultState.hidden = true; ui.selection.hidden = false; ui.edit.hidden=false;
-    var count=state.recommendation.routes.length; text(ui.listSubtitle,count+'개의 '+(state.mode==='synthetic'?'모의 ':'')+'코스를 비교해 보세요.');
+    var count=state.recommendation.routes.length;
+    $('route-switcher').hidden = count < 2;
+    text(ui.listSubtitle,count+'개의 '+(state.mode==='synthetic'?'모의 ':'')+'코스를 비교해 보세요.');
     text(ui.announcement,'조건에 가까운 '+(state.mode==='synthetic'?'모의 ':'')+'코스 '+count+'개를 찾았어요.');
     ui.partial.hidden = !state.recommendation.partial; if(state.recommendation.partial)text(ui.partialMessage,'일부 코스만 확인했어요. 지금 확인된 '+count+'개를 보여드려요.');
     renderRouteList(); switchView('list',false); renderDetails(); syncControls();
@@ -439,21 +450,39 @@
       ui.diagramError.hidden=true;canvas.hidden=false;
     } catch (error) {ui.diagramError.hidden=false; canvas.hidden=true;}
   }
+  function stepRoute(delta) {
+    var routes = state.recommendation.routes;
+    var index = routes.indexOf(getRoute());
+    state.selectedRouteId = routes[(index + delta + routes.length) % routes.length].id;
+    renderRouteList();
+    renderDetails();
+    text(ui.announcement, getRoute().title + ' · ' + metrics(getRoute()));
+  }
+  $('prev-route').addEventListener('click', function(){ stepRoute(-1); });
+  $('next-route').addEventListener('click', function(){ stepRoute(1); });
+
   function retryDiagram(){ui.canvas.hidden=false;requestAnimationFrame(drawDiagram);}
 
   ui.configRetry.addEventListener('click',loadConfig);
   ui.input.addEventListener('input',scheduleSearch);
   ui.input.addEventListener('keydown',function(event){
+    if (event.isComposing || event.keyCode === 229) return;
     if(event.key==='ArrowDown' && state.places.length){event.preventDefault();moveOption(state.activePlace+1);}
     else if(event.key==='ArrowUp' && state.places.length){event.preventDefault();moveOption(state.activePlace<0?state.places.length-1:state.activePlace-1);}
-    else if(event.key==='Escape'){closePicker();}
+    else if (event.key === 'Escape' && (!ui.picker.hidden || state.searchLoading || state.searchTimer)) {
+      event.preventDefault();
+      cancelSearch();
+      closePicker();
+      setPlaceStatus('검색을 닫았어요. Enter로 다시 검색할 수 있어요.', false, false);
+      syncControls();
+    }
     else if(event.key==='Enter' && !state.selected){event.preventDefault();if(!ui.picker.hidden && state.activePlace>=0 && state.places[state.activePlace])setPlace(state.places[state.activePlace]);else searchNow();}
   });
   ui.input.addEventListener('blur',function(){closePicker();});
   document.addEventListener('click',function(event){if(!ui.picker.contains(event.target) && event.target!==ui.input)closePicker();});
   ui.clear.addEventListener('click',function(){ui.input.value='';resetForPlaceChange();ui.input.focus();syncControls();});
   ui.demoSearch.addEventListener('click',function(){if(state.mode!=='synthetic')return;ui.input.value='데모';resetForPlaceChange();ui.input.focus();searchNow();});
-  ui.placeRetry.addEventListener('click',searchNow);ui.locationButton.addEventListener('click',useGeolocation);
+  ui.placeRetry.addEventListener('click',function(){ui.input.focus();searchNow();});ui.locationButton.addEventListener('click',useGeolocation);
   ui.form.addEventListener('change',function(event){if(event.target.name === 'duration' || event.target.name === 'preference')invalidateRecommendation('조건을 바꿨어요. 새 코스를 찾아보세요.');});
   ui.form.addEventListener('submit',function(event){event.preventDefault();findRoutes();});
   ui.edit.addEventListener('click',editConditions); ui.cancel.addEventListener('click',cancelRecommendation);ui.stateAction.addEventListener('click',function(){if(state.action)state.action();});ui.partialRetry.addEventListener('click',findRoutes);

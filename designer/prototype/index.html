@@ -71,7 +71,7 @@
           </fieldset>
           <fieldset class="field-block preference-block">
             <legend>어떤 길을 선호하나요?</legend>
-            <p class="helper">선호한 특징을 확인하지 못할 수도 있어요.</p>
+            <p class="helper">선호하는 길을 먼저 보여드려요. 정보가 없는 코스도 포함될 수 있어요.</p>
             <div class="preference-grid">
               <label class="choice preference-choice"><input type="radio" name="preference" value="balanced" checked><span><strong>상관없어요</strong><small>다양한 코스</small></span></label>
               <label class="choice preference-choice"><input type="radio" name="preference" value="park"><span><strong>공원 주변</strong><small>녹지 근처 선호</small></span></label>
@@ -100,7 +100,7 @@
           <div id="partial-notice" class="notice partial-notice" role="status" hidden>
             <span id="partial-message"></span><button id="partial-retry" class="text-button" type="button">다시 찾기</button>
           </div>
-          <div class="mobile-tabs" aria-label="코스 보기 선택">
+          <div class="mobile-tabs" role="group" aria-label="코스 보기 선택">
             <button id="list-tab" class="tab" type="button" aria-pressed="true" aria-controls="route-list-panel">목록</button>
             <button id="detail-tab" class="tab" type="button" aria-pressed="false" aria-controls="route-detail-panel">도식 · 상세</button>
           </div>
@@ -113,6 +113,11 @@
               <button id="show-detail" type="button" class="primary-button wide show-detail">선택한 코스 도식 보기 <span aria-hidden="true">→</span></button>
             </section>
             <section id="route-detail-panel" class="route-detail-panel surface" aria-labelledby="detail-title">
+              <div id="route-switcher" role="group" aria-label="코스 비교" hidden>
+                <button id="prev-route" class="text-button" type="button">이전 코스</button>
+                <span id="route-position"></span>
+                <button id="next-route" class="text-button" type="button">다음 코스</button>
+              </div>
               <div class="detail-head">
                 <span id="detail-badge" class="route-badge"></span>
                 <h3 id="detail-title"></h3>
@@ -131,7 +136,7 @@
               <div class="detail-info">
                 <h4>출발 위치와 경로</h4>
                 <div id="offset-info" class="offset-info"></div>
-                <p class="helper">실제 연결 경로는 확인되지 않았어요. 경로까지 이동하는 시간·거리는 예상값에 포함되지 않아요.</p>
+                <p class="helper">출발 위치에서 시작점까지, 복귀 지점에서 출발 위치까지의 길은 확인되지 않았어요. 이 두 구간은 예상 시간과 거리에서 제외돼요.</p>
                 <h4>확인 가능한 특징</h4>
                 <div id="evidence-list" class="evidence-list"></div>
                 <p id="route-description" class="route-description"></p>
