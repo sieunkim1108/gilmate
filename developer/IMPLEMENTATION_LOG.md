@@ -29,7 +29,9 @@ python -m developer.infra.browser_e2e
 
 도식은 캔버스 노출 및 오류 표시 여부만 확인했다. 실제 기기, 픽셀 정확도, 지도 타일, 실경로는 미검증이다.
 기준 SHA의 GitHub Actions 조회에서 pull_request와 workflow_dispatch 실행은 각 0건이었다.
-기존 CI는 브라우저 검사를 포함하지 않는다. PR 리뷰 시 루트 워크플로 담당자에게 위 설치와 E2E 단계 추가를 요청한다.
+PR #4에서 CI의 ASGI 검사 뒤에 Playwright 설치와 러너의 Chrome 버전 확인을 추가했다.
+Chrome E2E and loopback HTTP smoke 단계는 위 마지막 명령을 E2E_CHANNEL=chrome으로 실행한다.
+HTTP 검사 또는 브라우저 시나리오가 실패하면 validate 작업도 실패한다. API 키는 필요 없다.
 
 ## 문제 해결 기록
 
